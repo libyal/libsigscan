@@ -155,7 +155,7 @@ PyTypeObject pysigscan_scan_results_type_object = {
  */
 PyObject *pysigscan_scan_results_new(
            PyObject *parent_object,
-           PyObject* (*get_item_by_index)(
+           PyObject * (*get_item_by_index)(
                         PyObject *parent_object,
                         int index ),
            int number_of_items )
@@ -291,7 +291,7 @@ void pysigscan_scan_results_free(
 		 (PyObject *) sequence_object->parent_object );
 	}
 	ob_type->tp_free(
-	 (PyObject*) sequence_object );
+	 (PyObject *) sequence_object );
 }
 
 /* The scan results len() function

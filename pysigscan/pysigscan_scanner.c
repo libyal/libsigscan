@@ -364,7 +364,7 @@ void pysigscan_scanner_free(
 		 &error );
 	}
 	ob_type->tp_free(
-	 (PyObject*) pysigscan_scanner );
+	 (PyObject *) pysigscan_scanner );
 }
 
 /* Signals the scanner to abort the current activity

@@ -329,6 +329,6 @@ void pysigscan_signature_flags_free(
 		return;
 	}
 	ob_type->tp_free(
-	 (PyObject*) definitions_object );
+	 (PyObject *) definitions_object );
 }
 

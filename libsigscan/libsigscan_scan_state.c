@@ -1430,6 +1430,7 @@ int libsigscan_scan_state_scan_buffer(
 		}
 		internal_scan_state->buffer_data_size += read_size;
 		buffer_offset                         += read_size;
+		scan_size                             -= read_size;
 	}
 	if( internal_scan_state->buffer_data_size == internal_scan_state->buffer_size )
 	{

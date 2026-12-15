@@ -170,7 +170,7 @@ int libsigscan_signature_group_free(
 }
 
 /* Compares two signature groups
- * Returns return LIBCDATA_COMPARE_LESS, LIBCDATA_COMPARE_EQUAL, LIBCDATA_COMPARE_GREATER if successful or -1 on error
+ * Returns LIBCDATA_COMPARE_LESS, LIBCDATA_COMPARE_EQUAL, LIBCDATA_COMPARE_GREATER if successful or -1 on error
  */
 int libsigscan_signature_group_compare(
      libsigscan_signature_group_t *first_signature_group,

@@ -240,7 +240,7 @@ int libsigscan_signature_clone_by_reference(
 }
 
 /* Compares the patterns of two signatures
- * Returns return LIBCDATA_COMPARE_LESS, LIBCDATA_COMPARE_EQUAL, LIBCDATA_COMPARE_GREATER if successful or -1 on error
+ * Returns LIBCDATA_COMPARE_LESS, LIBCDATA_COMPARE_EQUAL, LIBCDATA_COMPARE_GREATER if successful or -1 on error
  */
 int libsigscan_signature_compare_by_pattern(
      libsigscan_signature_t *first_signature,

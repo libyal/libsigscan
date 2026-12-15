@@ -311,7 +311,7 @@ void pysigscan_scan_result_free(
 		 (PyObject *) pysigscan_scan_result->scan_state_object );
 	}
 	ob_type->tp_free(
-	 (PyObject*) pysigscan_scan_result );
+	 (PyObject *) pysigscan_scan_result );
 }
 
 /* Retrieves the identifier

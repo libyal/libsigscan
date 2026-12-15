@@ -810,9 +810,11 @@ int sigscan_test_scan_state_start(
 	libcerror_error_free(
 	 &error );
 
+	/* Test starting a scan state that has already been started
+	 */
 	result = libsigscan_scan_state_start(
 	          scan_state,
-	          NULL,
+	          header_scan_tree,
 	          footer_scan_tree,
 	          scan_tree,
 	          64,
@@ -830,6 +832,53 @@ int sigscan_test_scan_state_start(
 	libcerror_error_free(
 	 &error );
 
+	/* Test starting with a NULL header scan tree
+	 */
+	result = libsigscan_scan_state_stop(
+	          scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_start(
+	          scan_state,
+	          NULL,
+	          footer_scan_tree,
+	          scan_tree,
+	          64,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test starting with a NULL footer scan tree
+	 */
+	result = libsigscan_scan_state_stop(
+	          scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	result = libsigscan_scan_state_start(
 	          scan_state,
 	          header_scan_tree,
@@ -841,14 +890,26 @@ int sigscan_test_scan_state_start(
 	SIGSCAN_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 -1 );
+	 1 );
 
-	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	SIGSCAN_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
 
-	libcerror_error_free(
-	 &error );
+	/* Test starting with a NULL scan tree
+	 */
+	result = libsigscan_scan_state_stop(
+	          scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	result = libsigscan_scan_state_start(
 	          scan_state,
@@ -861,14 +922,44 @@ int sigscan_test_scan_state_start(
 	SIGSCAN_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
-	 -1 );
+	 1 );
 
-	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	SIGSCAN_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
 
-	libcerror_error_free(
-	 &error );
+	/* Test starting with all scan trees set
+	 * Make sure the scan state is left started for the subsequent tests
+	 */
+	result = libsigscan_scan_state_stop(
+	          scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_start(
+	          scan_state,
+	          header_scan_tree,
+	          footer_scan_tree,
+	          scan_tree,
+	          64,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
 
 	/* Clean up
 	 */
@@ -1548,11 +1639,19 @@ int sigscan_test_scan_state_scan_buffer(
      libsigscan_scan_state_t *scan_state )
 {
 	uint8_t buffer[ 128 ];
+	size_t chunk_sizes[ 7 ] = { 10, 40, 64, 128, 10, 54, 6 };
 
-	libcerror_error_t *error = NULL;
-	void *memcpy_result      = NULL;
-	void *memset_result      = NULL;
-	int result               = 0;
+	libcdata_list_t *signatures_list              = NULL;
+	libcerror_error_t *error                      = NULL;
+	libsigscan_scan_state_t *carryover_scan_state = NULL;
+	libsigscan_scan_tree_t *carryover_scan_tree   = NULL;
+	libsigscan_signature_t *signature             = NULL;
+	void *memcpy_result                           = NULL;
+	void *memset_result                           = NULL;
+	uint8_t *chunk                                = NULL;
+	int chunk_index                               = 0;
+	int number_of_results                         = 0;
+	int result                                    = 0;
 
 	/* Initialize test
 	 */
@@ -1592,11 +1691,499 @@ int sigscan_test_scan_state_scan_buffer(
 	 "error",
 	 error );
 
+	/* Test scanning a buffer with a size of 0
+	 */
+	result = libsigscan_scan_state_scan_buffer(
+	          scan_state,
+	          0,
+	          buffer,
+	          0,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test scanning a buffer with a data offset that has reached the data size
+	 */
+	result = libsigscan_scan_state_scan_buffer(
+	          scan_state,
+	          64,
+	          buffer,
+	          128,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test scanning buffers in multiple chunks where the chunk sizes are not
+	 * multiples of the scan buffer size
+	 */
+	for( chunk_index = 0;
+	     chunk_index < 7;
+	     chunk_index++ )
+	{
+		chunk = (uint8_t *) memory_allocate(
+		        sizeof( uint8_t ) * chunk_sizes[ chunk_index ] );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "chunk",
+		 chunk );
+
+		memset_result = memory_set(
+		                 chunk,
+		                 'A',
+		                 chunk_sizes[ chunk_index ] );
+
+		SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+		 "memset_result",
+		 memset_result );
+
+		result = libsigscan_scan_state_scan_buffer(
+		          scan_state,
+		          0,
+		          chunk,
+		          chunk_sizes[ chunk_index ],
+		          &error );
+
+		SIGSCAN_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		SIGSCAN_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		memory_free(
+		 chunk );
+	}
+	chunk = NULL;
+
+	/* Test scanning buffers in multiple chunks where a signature spans the
+	 * chunk boundaries
+	 */
+	result = libcdata_list_initialize(
+	          &signatures_list,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "signatures_list",
+	 signatures_list );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signature_initialize(
+	          &signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "signature",
+	 signature );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_signature_set(
+	          signature,
+	          "test",
+	          4,
+	          0,
+	          (uint8_t *) "pattern",
+	          7,
+	          LIBSIGSCAN_SIGNATURE_FLAG_NO_OFFSET,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_append_value(
+	          signatures_list,
+	          (intptr_t *) signature,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	signature = NULL;
+
+	result = libsigscan_scan_tree_initialize(
+	          &carryover_scan_tree,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "carryover_scan_tree",
+	 carryover_scan_tree );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_tree_build(
+	          carryover_scan_tree,
+	          signatures_list,
+	          LIBSIGSCAN_PATTERN_OFFSET_MODE_UNBOUND,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_initialize(
+	          &carryover_scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "carryover_scan_state",
+	 carryover_scan_state );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_set_data_size(
+	          carryover_scan_state,
+	          4096,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_start(
+	          carryover_scan_state,
+	          NULL,
+	          NULL,
+	          carryover_scan_tree,
+	          64,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Scan a chunk that ends with the beginning of the signature
+	 */
+	chunk = (uint8_t *) memory_allocate(
+	        sizeof( uint8_t ) * 60 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk",
+	 chunk );
+
+	memset_result = memory_set(
+	                 chunk,
+	                 'A',
+	                 sizeof( uint8_t ) * 57 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memcpy_result = memory_copy(
+	                 &( chunk[ 57 ] ),
+	                 "pat",
+	                 sizeof( uint8_t ) * 3 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	result = libsigscan_scan_state_scan_buffer(
+	          carryover_scan_state,
+	          0,
+	          chunk,
+	          60,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memory_free(
+	 chunk );
+
+	chunk = NULL;
+
+	/* Scan a chunk that starts with the end of the signature
+	 */
+	chunk = (uint8_t *) memory_allocate(
+	        sizeof( uint8_t ) * 64 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk",
+	 chunk );
+
+	memcpy_result = memory_copy(
+	                 chunk,
+	                 "tern",
+	                 sizeof( uint8_t ) * 4 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memset_result = memory_set(
+	                 &( chunk[ 4 ] ),
+	                 'B',
+	                 sizeof( uint8_t ) * 60 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libsigscan_scan_state_scan_buffer(
+	          carryover_scan_state,
+	          0,
+	          chunk,
+	          64,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memory_free(
+	 chunk );
+
+	chunk = NULL;
+
+	/* Scan a chunk that contains the signature
+	 */
+	chunk = (uint8_t *) memory_allocate(
+	        sizeof( uint8_t ) * 64 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "chunk",
+	 chunk );
+
+	memset_result = memory_set(
+	                 chunk,
+	                 'C',
+	                 sizeof( uint8_t ) * 20 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memcpy_result = memory_copy(
+	                 &( chunk[ 20 ] ),
+	                 "pattern",
+	                 sizeof( uint8_t ) * 7 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memset_result = memory_set(
+	                 &( chunk[ 27 ] ),
+	                 'C',
+	                 sizeof( uint8_t ) * 37 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	result = libsigscan_scan_state_scan_buffer(
+	          carryover_scan_state,
+	          0,
+	          chunk,
+	          64,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	memory_free(
+	 chunk );
+
+	chunk = NULL;
+
+	result = libsigscan_scan_state_stop(
+	          carryover_scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_get_number_of_results(
+	          carryover_scan_state,
+	          &number_of_results,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "number_of_results",
+	 number_of_results,
+	 2 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libcdata_list_free(
+	          &signatures_list,
+	          (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_signature_free,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "signatures_list",
+	 signatures_list );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_tree_free(
+	          &carryover_scan_tree,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "carryover_scan_tree",
+	 carryover_scan_tree );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libsigscan_scan_state_free(
+	          &carryover_scan_state,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "carryover_scan_state",
+	 carryover_scan_state );
+
+	SIGSCAN_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	result = libsigscan_scan_state_scan_buffer(
 	          NULL,
 	          0,
+	          buffer,
+	          128,
+	          &error );
+
+	SIGSCAN_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	SIGSCAN_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libsigscan_scan_state_scan_buffer(
+	          scan_state,
+	          -1,
 	          buffer,
 	          128,
 	          &error );
@@ -1658,6 +2245,36 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( chunk != NULL )
+	{
+		memory_free(
+		 chunk );
+	}
+	if( carryover_scan_state != NULL )
+	{
+		libsigscan_scan_state_free(
+		 &carryover_scan_state,
+		 NULL );
+	}
+	if( carryover_scan_tree != NULL )
+	{
+		libsigscan_scan_tree_free(
+		 &carryover_scan_tree,
+		 NULL );
+	}
+	if( signature != NULL )
+	{
+		libsigscan_signature_free(
+		 &signature,
+		 NULL );
+	}
+	if( signatures_list != NULL )
+	{
+		libcdata_list_free(
+		 &signatures_list,
+		 (int (*)(intptr_t **, libcerror_error_t **)) &libsigscan_signature_free,
+		 NULL );
 	}
 	return( 0 );
 }

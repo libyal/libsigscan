@@ -59,15 +59,15 @@ struct libsigscan_internal_scan_state
 	 */
 	libsigscan_scan_tree_node_t *active_header_node;
 
-	/* The footer (offset relative from start) range start
+	/* The header (offset relative from start) range start
 	 */
 	uint64_t header_range_start;
 
-	/* The footer (offset relative from start) range end
+	/* The header (offset relative from start) range end
 	 */
 	uint64_t header_range_end;
 
-	/* The footer range size
+	/* The header range size
 	 */
 	uint64_t header_range_size;
 

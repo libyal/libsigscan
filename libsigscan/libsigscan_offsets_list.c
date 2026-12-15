@@ -115,7 +115,7 @@ int libsigscan_offset_clone(
 }
 
 /* Compares two offsets
- * Returns return LIBCDATA_COMPARE_LESS, LIBCDATA_COMPARE_EQUAL, LIBCDATA_COMPARE_GREATER if successful or -1 on error
+ * Returns LIBCDATA_COMPARE_LESS, LIBCDATA_COMPARE_EQUAL, LIBCDATA_COMPARE_GREATER if successful or -1 on error
  */
 int libsigscan_offsets_list_compare(
      off64_t *first_offset,

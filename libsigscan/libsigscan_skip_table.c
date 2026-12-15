@@ -458,13 +458,13 @@ int libsigscan_skip_table_printf(
 
 	libcnotify_printf(
 	 "\tNumber of signatures\t: %d\n",
-         skip_table->number_of_signatures );
+	 skip_table->number_of_signatures );
 
 	for( byte_value_index = 0;
 	     byte_value_index < 256;
 	     byte_value_index++ )
 	{
-		if( skip_table->skip_values[ byte_value_index] != 0 )
+		if( skip_table->skip_values[ byte_value_index ] != 0 )
 		{
 			libcnotify_printf(
 			 "\tByte value: 0x%02" PRIx16 "\t: %" PRIzd "\n",
@@ -474,7 +474,7 @@ int libsigscan_skip_table_printf(
 	}
 	libcnotify_printf(
 	 "\tDefault\t\t\t: %" PRIzd "\n",
-         skip_table->smallest_pattern_size );
+	 skip_table->smallest_pattern_size );
 
 	libcnotify_printf(
 	 "\n" );

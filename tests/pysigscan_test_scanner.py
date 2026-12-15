@@ -62,6 +62,34 @@ def pysigscan_test_scan_buffer(scanner, buffer, expected_scan_results):
     return True
 
 
+def pysigscan_test_scan_buffer_chunks(scanner, chunks, expected_scan_results):
+    scan_state = pysigscan.scan_state()
+
+    scan_state.set_data_size(sum(len(chunk) for chunk in chunks))
+
+    scanner.scan_start(scan_state)
+    for chunk in chunks:
+        scanner.scan_buffer(scan_state, chunk)
+    scanner.scan_stop(scan_state)
+
+    scan_results = []
+    for scan_result in scan_state.scan_results:
+        scan_results.append(scan_result.identifier)
+
+    if sorted(scan_results) == sorted(expected_scan_results):
+        result = True
+    else:
+        result = False
+
+    print("Testing scan chunks\t"),
+    if not result:
+        print("(FAIL)")
+        return False
+    print("(PASS)")
+
+    return True
+
+
 def main():
     RELATIVE_FROM_START = pysigscan.signature_flags.RELATIVE_FROM_START
     RELATIVE_FROM_END = pysigscan.signature_flags.RELATIVE_FROM_END
@@ -128,6 +156,26 @@ def main():
 
     expected_scan_results = []
     if not pysigscan_test_scan_buffer(scanner, random_data, expected_scan_results):
+        return 1
+
+    carryover_scanner = pysigscan.scanner()
+
+    carryover_scanner.add_signature(
+        "test",
+        0,
+        b"pattern",
+        pysigscan.signature_flags.NO_OFFSET,
+    )
+
+    chunks = [
+        b"A" * 57 + b"pat",
+        b"tern" + b"B" * 60,
+        b"C" * 20 + b"pattern" + b"C" * 37,
+    ]
+    expected_scan_results = ["test", "test"]
+    if not pysigscan_test_scan_buffer_chunks(
+        carryover_scanner, chunks, expected_scan_results
+    ):
         return 1
 
     return 0

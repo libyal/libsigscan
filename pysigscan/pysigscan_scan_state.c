@@ -327,7 +327,7 @@ void pysigscan_scan_state_free(
 		 &error );
 	}
 	ob_type->tp_free(
-	 (PyObject*) pysigscan_scan_state );
+	 (PyObject *) pysigscan_scan_state );
 }
 
 /* Sets the size of the data

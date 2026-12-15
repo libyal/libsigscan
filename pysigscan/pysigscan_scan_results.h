@@ -46,7 +46,7 @@ struct pysigscan_scan_results
 
 	/* The get item by index callback function
 	 */
-	PyObject* (*get_item_by_index)(
+	PyObject * (*get_item_by_index)(
 	             PyObject *parent_object,
 	             int index );
 
@@ -63,7 +63,7 @@ extern PyTypeObject pysigscan_scan_results_type_object;
 
 PyObject *pysigscan_scan_results_new(
            PyObject *parent_object,
-           PyObject* (*get_item_by_index)(
+           PyObject * (*get_item_by_index)(
                         PyObject *parent_object,
                         int index ),
            int number_of_items );
