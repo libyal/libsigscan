@@ -150,6 +150,7 @@ int libsigscan_skip_table_fill(
 	size_t pattern_index                  = 0;
 	size_t skip_value                     = 0;
 	uint8_t byte_value                    = 0;
+	int table_index                       = 0;
 
 	if( skip_table == NULL )
 	{
@@ -234,8 +235,17 @@ int libsigscan_skip_table_fill(
 			return( -1 );
 		}
 	}
-	/* Next fill the skip table
+	/* Next fill the skip table with the smallest distance between a byte value and the end
+	 * of the smallest pattern size. The last byte is ignored since a skip value cannot be 0.
+	 * If a byte value is not in the other bytes of a pattern it is safe to skip the smallest
+	 * pattern size.
 	 */
+	for( table_index = 0;
+	     table_index < 256;
+	     table_index++ )
+	{
+		skip_table->skip_values[ table_index ] = skip_table->smallest_pattern_size;
+	}
 	if( libcdata_list_get_first_element(
 	     signatures_list,
 	     &list_element,
@@ -279,25 +289,16 @@ int libsigscan_skip_table_fill(
 		}
 		skip_value = skip_table->smallest_pattern_size;
 
-		skip_table->smallest_skip_value = skip_value;
-
 		for( pattern_index = 0;
-		     pattern_index < skip_table->smallest_pattern_size;
+		     pattern_index < skip_table->smallest_pattern_size - 1;
 		     pattern_index++ )
 		{
 			skip_value -= 1;
 			byte_value  = signature->pattern[ pattern_index ];
 
-			if( ( skip_table->skip_values[ byte_value ] == 0 )
-			 || ( skip_value < skip_table->skip_values[ byte_value ] ) )
+			if( skip_value < skip_table->skip_values[ byte_value ] )
 			{
 				skip_table->skip_values[ byte_value ] = skip_value;
-
-				if( ( skip_value > 0 )
-				 && ( skip_value < skip_table->smallest_skip_value ) )
-				{
-					skip_table->smallest_skip_value = skip_value;
-				}
 			}
 		}
 		if( libcdata_list_element_get_next_element(
@@ -389,43 +390,6 @@ int libsigscan_skip_table_get_skip_value(
 		return( -1 );
 	}
 	*skip_value = skip_table->skip_values[ byte_value ];
-
-	return( 1 );
-}
-
-/* Retrieves the smallest skip value
- * Returns 1 if successful or -1 on error
- */
-int libsigscan_skip_table_get_smallest_skip_value(
-     libsigscan_skip_table_t *skip_table,
-     size_t *smallest_skip_value,
-     libcerror_error_t **error )
-{
-	static char *function = "libsigscan_skip_table_get_smallest_skip_value";
-
-	if( skip_table == NULL )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: invalid skip table.",
-		 function );
-
-		return( -1 );
-	}
-	if( smallest_skip_value == NULL )
-	{
-		libcerror_error_set(
-		 error,
-		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
-		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: invalid smallest skip value.",
-		 function );
-
-		return( -1 );
-	}
-	*smallest_skip_value = skip_table->smallest_skip_value;
 
 	return( 1 );
 }
